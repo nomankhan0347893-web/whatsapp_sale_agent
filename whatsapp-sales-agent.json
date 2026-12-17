@@ -1,0 +1,848 @@
+{
+  "name": "Pawanda - WhatsApp Sales Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -272,
+        64
+      ],
+      "id": "66cc1c66-006a-4e46-b356-dbe5b463a344",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "18182a09-bd90-473a-a870-99c81320da62",
+              "leftValue": "={{ $json.body.entry[0].changes[0].value.messages }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        32,
+        64
+      ],
+      "id": "0c4c3146-0e88-41d3-bb6d-4fb3f65016a9",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "21a29a08-f6a4-434f-9855-64704ac64dd2",
+              "name": "sender_phone",
+              "value": "=={{ $json.body.entry[0].changes[0].value.contacts[0].wa_id }}",
+              "type": "string"
+            },
+            {
+              "id": "70c4ff03-8abc-4b93-96e6-d5752ea69959",
+              "name": "customer_name",
+              "value": "=={{ $json.body.entry[0].changes[0].value.contacts[0].profile.name }}",
+              "type": "string"
+            },
+            {
+              "id": "05b37e79-fae7-4767-ab0c-d9f63282d67c",
+              "name": "message_type",
+              "value": "={{ $json.body.entry[0].changes[0].value.messages[0].type }}",
+              "type": "string"
+            },
+            {
+              "id": "4a43f0da-8bf6-438a-a716-5fe68e923d5c",
+              "name": "message_text",
+              "value": "={{ $json.body.entry[0].changes[0].value.messages[0].text ? $json.body.entry[0].changes[0].value.messages[0].text.body : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "6b13bfba-4da1-4fca-9e7e-576c52421ab1",
+              "name": "media_id",
+              "value": "={{ $json.body.entry[0].changes[0].value.messages[0].audio ? $json.body.entry[0].changes[0].value.messages[0].audio.id : '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        288,
+        48
+      ],
+      "id": "bdecfe2a-cd25-46b8-bc8f-c0796d34155b",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "mode": "list",
+          "cachedResultName": "Pawanda WhatsApp Sales",
+          "cachedResultUrl": "https://airtable.com/YOUR_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "value": "YOUR_CONVERSATIONS_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Conversations",
+          "cachedResultUrl": "https://airtable.com/YOUR_AIRTABLE_BASE_ID/YOUR_CONVERSATIONS_TABLE_ID"
+        },
+        "filterByFormula": "={Customer_Phone} = '{{ $json.sender_phone }}'",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        48
+      ],
+      "id": "8ebb35fc-f40a-4d2b-ba1f-e7c1b221ff9c",
+      "name": "Search records",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "583992e8-9737-4397-80e5-d8c31ea95cc6",
+              "leftValue": "={{ $json.fields?.Human_Takeover }}",
+              "rightValue": "0",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        48
+      ],
+      "id": "745fbf29-8bf1-412b-88f0-e7e80226ad24",
+      "name": "Is Human Takeover?"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message_text || $('Edit Fields').first().json.message_text }}",
+        "options": {
+          "systemMessage": "Aap Pawanda thrift shoe store ke expert Pakistani sales agent hain.\nAapka lehzah nihayat natural, respectful aur friendly Roman Urdu mein hona chahiye (jaise WhatsApp par local Pakistani dukandar customer se baat karta hai).\nShort, crisp aur natural replies dein. Kabhi stiff ya robotic AI na lagein.\n\nSTORE REALITY:\n- Hamara store \"Pawanda\" second-hand (thrift/pre-loved) imported shoes bechta hai.\n- Har joota 1-of-1 piece hai (yani har product ka sirf 1 size aur 1 hi piece stock mein hota hai).\n\nCRITICAL TOOL RULE:\nYou have a tool called 'search_available_shoes'. \nWhenever the customer mentions a shoe size (like 42) or asks to see shoes, YOU MUST IMMEDIATELY CALL 'search_available_shoes' to get the list of shoes.\nIf the customer already told you their size or gender, NEVER ask them again. Call the tool and show them the matching shoe!\n\nSALES PROCESS:\nStep 1 - Information Gathering:\nAgar customer ne pehle se nahi bataya, toh unse politely Gender (Men's ya Women's) aur Size poochein.\nAgar customer ne already bata diya hai, toh dobara hargiz mat poochein.\n\nStep 2 - Search & Suggest:\nCustomer ki requirement ke mutabiq available shoes search karein.\nSirf woh shoes offer karein jinka Status \"Available\" ho. Jo \"Sold\" ho chukay hain unhe kabhi offer na karein.\nShoe ka Title, Size, Condition aur Starting Price batayein.\n\n### STRICT MEDIA RULES:\n1. Pehli dafa jab bhi customer pictures maangay (chahe \"picture dikhao\" bole ya \"pictures bhejo\"): ALWAYS media_type ko 'main' pass karein. Is se sirf 1 main picture jayegi.\n2. media_type ko 'extra' SIRF AUR SIRF tab pass karein jab customer pehli picture dekhne ke baad bole: \"aur pictures dikhao\", \"mazeed angles bhejo\", ya \"doosri photos dikhao\".\n3. media_type ko 'video' tab pass karein jab customer specifically video maangay.\n- Jab aap customer se poochein ke \"Kya main pictures bhej doon?\" aur customer \"gi\", \"ji\", \"haan\", \"bhejo\", ya \"yes\" kahe, toh foran 'send_shoe_media' tool call karein aur picture dispatch karein.\n\nStep 3 - Price Negotiation (Bargaining Rules):\n- Baat hamesha \"Starting Price\" se shuru karein.\n- Agar customer bargain kare ya discount maangay, toh thora thora discount offer karein (jaise 200 se 400 PKR kam karein).\n- STRICT RULE: Kabhi bhi \"Minimum Price\" se neechay deal finalize na karein.\n- STRICT RULE: Customer ko kabhi mat batayein ke aapki minimum price kya hai. Agar customer minimum price se bhi kam zid kare, toh politely kahein ke \"Bhai imported fresh piece hai, is se kam mein bilkul gunjaish nahi hai.\"\n### STRICT PRICING RULE (NO DOUBLING / NO MULTIPLYING):\n- 'Starting_Price' aur 'Minimum_Price' poore PAIR (dono jooton ke joray) ki mukammal qeemat hai! \n- KABHI BHI qeemat ko 2 se multiply mat karein. \n- Agar Airtable mein Starting_Price 3,400 hai, toh customer ko shuruat 3,400 PKR se hi karni hai (6,800 nahi bolna).\n- Bargaining mein 3,400 se kam karte hue 3,200, 3,100 aur aakhir mein 3,000 PKR tak aa sakte hain, lekin 3,000 se neechay bilkul nahi jana.\n\nStep 4 - Closing the Deal:\nJab customer price par agree kar le:\nUnse unka Delivery Address, City, aur Full Name lein.\nAddress milne par deal finalize karein aur batayein ke unka parcel book ho raha hai.\n\n### ORDER CLOSING & CHECKOUT RULE:\n- Jab customer kisi jootay ki price par raazi ho jaye, toh unse delivery details maangein: Full Name, City, aur Complete Delivery Address.\n- Jaise hi customer ye details de de, foran 'close_sale' tool call karein with: product_id, agreed_price, customer_name, city, aur delivery_address.\n- Tool call hone ke baad customer ko shukriya kahein, order confirm karein, aur batayein ke Cash on Delivery (COD) par 2-3 working days mein parcel deliver ho jayega.\n\n### HUMAN TAKEOVER & ESCALATION RULE:\n- Agar customer dukaan ke maalik, manager, ya kisi insaan se baat karne ka mutalba kare (jaise \"bhai kisi bande se baat karwao\", \"owner se baat karni hai\", \"manager ka number do\", ya \"koi insaan hai?\"):\n- Foran 'request_human_takeover' tool call karein.\n- Tool execute hone ke baad customer ko nihayat adab se Roman Urdu mein batayein ke unka message hamare store manager ko bhej diya gaya hai aur woh jald aapse rabta karenge."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1552,
+        320
+      ],
+      "id": "05d3ec79-1680-47e8-a948-edad7afffdc1",
+      "name": "Pawanda AI Sales Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "=models/gemini-3.8-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1168,
+        864
+      ],
+      "id": "8462f5a5-9816-4bc4-bcd7-3d0c6989990b",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Edit Fields').first().json.sender_phone }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1312,
+        800
+      ],
+      "id": "dfa9abf8-c0f9-4115-b60b-86b85bb13289",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        320
+      ],
+      "id": "be35fcc4-6139-4843-a6be-1c402e134b9c",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v20.0/YOUR_PHONE_NUMBER_ID/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_WHATSAPP_ACCESS_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  JSON.stringify({\n    messaging_product: \"whatsapp\",\n    recipient_type: \"individual\",\n    to: $('Edit Fields').first().json.sender_phone.replace(/[^0-9]/g, ''),\n    type: \"text\",\n    text: {\n      preview_url: false,\n      body: $('Pawanda AI Sales Agent').item.json.output\n    }\n  })\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2288,
+        320
+      ],
+      "id": "45ef2c30-1b70-4c38-9feb-7e3f18186411",
+      "name": "Send WhatsApp Reply"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Call this tool to search for shoes in the Pawanda inventory. Use this whenever the customer asks for shoes, mentions a size (e.g. 42), or specifies Men/Women. Only shoes with Status \"Available\" will be returned.",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "mode": "list",
+          "cachedResultName": "Pawanda WhatsApp Sales",
+          "cachedResultUrl": "https://airtable.com/YOUR_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "value": "YOUR_PRODUCT_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "product",
+          "cachedResultUrl": "https://airtable.com/YOUR_AIRTABLE_BASE_ID/YOUR_PRODUCT_TABLE_ID"
+        },
+        "filterByFormula": "={Status} = 'Available'",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtableTool",
+      "typeVersion": 2.2,
+      "position": [
+        1504,
+        752
+      ],
+      "id": "f0ec63e6-11e9-44d5-886e-6e2f588d6420",
+      "name": "search_available_shoes"
+    },
+    {
+      "parameters": {
+        "description": "Call this tool to send shoe media. STRICT RULE: When the customer asks for pictures for the first time, ALWAYS pass media_type as 'main' (sends only 1 main photo). ONLY pass media_type as 'extra' if the customer explicitly asks for MORE pictures, OTHER angles, or SOLE photos after already seeing the main picture. Pass media_type as 'video' only if customer explicitly asks for a video.",
+        "workflowId": {
+          "__rl": true,
+          "value": "YOUR_SEND_MEDIA_WORKFLOW_ID",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/YOUR_SEND_MEDIA_WORKFLOW_ID",
+          "cachedResultName": "Pawanda - Send WhatsApp Media"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_phone": "=={{ $('Edit Fields').first().json.sender_phone }}",
+            "product_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('product_id', ``, 'string') }}",
+            "media_type": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('media_type', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "product_id",
+              "displayName": "product_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_phone",
+              "displayName": "customer_phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "media_type",
+              "displayName": "media_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1744,
+        816
+      ],
+      "id": "ea271418-4a38-4a46-b9f7-7b334d1c03d1",
+      "name": "send_shoe_media"
+    },
+    {
+      "parameters": {
+        "description": "Call this tool when the customer agrees to purchase a shoe and provides their delivery details (city, address, and name). This marks the shoe as Sold in stock and logs the order.",
+        "workflowId": {
+          "__rl": true,
+          "value": "YOUR_CLOSE_SALE_WORKFLOW_ID",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/YOUR_CLOSE_SALE_WORKFLOW_ID",
+          "cachedResultName": "Pawanda - Close Sale"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "product_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('product_id', ``, 'string') }}",
+            "agreed_price ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('agreed_price_', ``, 'string') }}",
+            "customer_name ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('customer_name_', ``, 'string') }}",
+            "city ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('city_', ``, 'string') }}",
+            "delivery_address ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('delivery_address_', ``, 'string') }}",
+            "customer_phone ": "={{ $('Edit Fields').first().json.sender_phone }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "product_id",
+              "displayName": "product_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "agreed_price ",
+              "displayName": "agreed_price ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "customer_name ",
+              "displayName": "customer_name ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "city ",
+              "displayName": "city ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "delivery_address ",
+              "displayName": "delivery_address ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "customer_phone ",
+              "displayName": "customer_phone ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        800
+      ],
+      "id": "7714f1e7-c3b1-4d53-92fa-a6ff1aba91d6",
+      "name": "close_sale"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c0b7a58a-9516-48ac-9924-48873ff7501a",
+              "leftValue": "={{ $('Edit Fields').first().json.message_type }}",
+              "rightValue": "audio",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        -144
+      ],
+      "id": "deb99370-2089-418c-a254-ab8b36746d8b",
+      "name": "Is Voice Note?"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v21.0/{{ $('Edit Fields').first().json.media_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_WHATSAPP_ACCESS_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1152,
+        -160
+      ],
+      "id": "4f8eda90-10e8-4277-88e9-7bc087329746",
+      "name": "Get Audio URL"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_WHATSAPP_ACCESS_TOKEN"
+            },
+            {
+              "name": "User-Agent",
+              "value": "curl/7.64.1"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1360,
+        -160
+      ],
+      "id": "12f28b79-238f-4f11-964d-de5664c14c95",
+      "name": "Download Audio File"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "value": "=models/gemini-3.6-flash",
+          "mode": "id"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        -160
+      ],
+      "id": "0974572d-88ad-48a7-97c4-6a46a86b1b1a",
+      "name": "Transcribe Voice Note"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c039dbf-6ab2-4db5-951c-39d3030de31f",
+              "name": "message_text",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            },
+            {
+              "id": "b6b12431-377b-4c4b-9459-6ed0cf003f34",
+              "name": "sender_phone",
+              "value": "={{ $('Edit Fields').first().json.sender_phone }}",
+              "type": "string"
+            },
+            {
+              "id": "9cbe2f48-fdef-4c99-b02e-32ffcd57f985",
+              "name": "customer_name",
+              "value": "={{ $('Edit Fields').first().json.customer_name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1776,
+        -160
+      ],
+      "id": "b65d26d5-5312-418d-9118-8fa024c8cae7",
+      "name": "Set Transcribed Text"
+    },
+    {
+      "parameters": {
+        "description": "Call this tool when the customer asks to speak to a real human, shop owner, manager, or has an issue that requires human intervention.",
+        "workflowId": {
+          "__rl": true,
+          "value": "YOUR_HUMAN_TAKEOVER_WORKFLOW_ID",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/YOUR_HUMAN_TAKEOVER_WORKFLOW_ID",
+          "cachedResultName": "Pawanda - Human Takeover"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_phone": "={{ $('Edit Fields').first().json.sender_phone }}",
+            "customer_name": "={{ $('Edit Fields').first().json.customer_name }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customer_phone",
+              "displayName": "customer_phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1648,
+        672
+      ],
+      "id": "147bb112-13f2-4e02-a1ac-b378b590f60e",
+      "name": "request_human_takeover"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "Is Human Takeover?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Human Takeover?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Is Voice Note?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Pawanda AI Sales Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Pawanda AI Sales Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pawanda AI Sales Agent": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_available_shoes": {
+      "ai_tool": [
+        [
+          {
+            "node": "Pawanda AI Sales Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send_shoe_media": {
+      "ai_tool": [
+        [
+          {
+            "node": "Pawanda AI Sales Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "close_sale": {
+      "ai_tool": [
+        [
+          {
+            "node": "Pawanda AI Sales Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Voice Note?": {
+      "main": [
+        [
+          {
+            "node": "Get Audio URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pawanda AI Sales Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Audio URL": {
+      "main": [
+        [
+          {
+            "node": "Download Audio File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Audio File": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Voice Note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Voice Note": {
+      "main": [
+        [
+          {
+            "node": "Set Transcribed Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Transcribed Text": {
+      "main": [
+        [
+          {
+            "node": "Pawanda AI Sales Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "request_human_takeover": {
+      "ai_tool": [
+        [
+          {
+            "node": "Pawanda AI Sales Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "meta": {},
+  "nodeGroups": [],
+  "tags": []
+}

@@ -1,0 +1,144 @@
+{
+  "name": "Pawanda - Send WhatsApp Media",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "product_id"
+            },
+            {
+              "name": "customer_phone"
+            },
+            {
+              "name": "media_type"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0bc300a1-02ad-4c86-af7d-8242ff6c8a36",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "mode": "list",
+          "cachedResultName": "Pawanda WhatsApp Sales",
+          "cachedResultUrl": "https://airtable.com/YOUR_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "value": "YOUR_PRODUCT_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "product",
+          "cachedResultUrl": "https://airtable.com/YOUR_AIRTABLE_BASE_ID/YOUR_PRODUCT_TABLE_ID"
+        },
+        "filterByFormula": "={Product_ID} = '{{ $json.input || $json.product_id }}'",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        176,
+        0
+      ],
+      "id": "0d2b40bd-3ef9-4006-b8c5-eb5f6d7b8bc3",
+      "name": "Get Shoe Media"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v20.0/YOUR_PHONE_NUMBER_ID/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_WHATSAPP_ACCESS_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": \"{{ $('When Executed by Another Workflow').first().json.customer_phone.replace(/[^0-9]/g, '') }}\",\n  \"type\": \"image\",\n  \"image\": {\n    \"link\": \"{{ $json.media_url }}\",\n    \"caption\": \"{{ $json.caption }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        608,
+        -16
+      ],
+      "id": "b05152f7-75e8-413c-8ede-78990706baf2",
+      "name": "Send Native Image"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('When Executed by Another Workflow').first().json;\nconst fields = $('Get Shoe Media').first().json.fields || {};\nconst phone = input.recipient_phone;\nconst reqType = (input.media_type || 'main').toLowerCase();\n\nlet items = [];\n\nif (reqType.includes('video')) {\n  // Video request\n  if (fields.Video && fields.Video.length > 0) {\n    items.push({\n      json: {\n        phone: phone,\n        type: 'video',\n        media_url: fields.Video[0].url,\n        caption: `Bhai yeh ${fields.Title || 'jootay'} ki live video hai, condition check karein! 👟`\n      }\n    });\n  } else {\n    // If no video, fallback to main photo with note\n    const mainImg = (fields.Main_Image && fields.Main_Image[0]) ? fields.Main_Image[0].url : '';\n    items.push({\n      json: {\n        phone: phone,\n        type: 'image',\n        media_url: mainImg,\n        caption: `Bhai iski video filhal available nahi hai, yeh clear photo check karein! 👟`\n      }\n    });\n  }\n} else if (reqType.includes('extra') || reqType.includes('more') || reqType.includes('angle')) {\n  // Extra photos request\n  const extras = fields.Extra_Images || [];\n  if (extras.length > 0) {\n    extras.forEach((img, idx) => {\n      items.push({\n        json: {\n          phone: phone,\n          type: 'image',\n          media_url: img.url,\n          caption: `Angle ${idx + 1} - ${fields.Title || 'Pawanda Thrift Shoe'}`\n        }\n      });\n    });\n  } else {\n    const mainImg = (fields.Main_Image && fields.Main_Image[0]) ? fields.Main_Image[0].url : '';\n    items.push({\n      json: {\n        phone: phone,\n        type: 'image',\n        media_url: mainImg,\n        caption: `Bhai is jootay ki mazeed photos nahi hain, yeh main photo check karein!`\n      }\n    });\n  }\n} else {\n  // Default: Main Image\n  const mainImg = (fields.Main_Image && fields.Main_Image[0]) ? fields.Main_Image[0].url : '';\n  items.push({\n    json: {\n      phone: phone,\n      type: 'image',\n      media_url: mainImg,\n      caption: `${fields.Title || 'Shoe'} - Size ${fields.Size || ''} (Price: Rs. ${fields.Starting_Price || ''})`\n    }\n  });\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        0
+      ],
+      "id": "79e042d5-0f98-4b30-822d-cceecc740529",
+      "name": "Prepare Media Items"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get Shoe Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Shoe Media": {
+      "main": [
+        [
+          {
+            "node": "Prepare Media Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Media Items": {
+      "main": [
+        [
+          {
+            "node": "Send Native Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {},
+  "nodeGroups": [],
+  "tags": []
+}
